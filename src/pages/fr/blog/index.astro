@@ -3,7 +3,7 @@ import Layout from '../../../layouts/Layout.astro';
 import { getCollection } from 'astro:content';
 
 const posts = (await getCollection('blog-fr'))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf() || (a.filePath < b.filePath ? -1 : 1));
 
 function formatDate(date: Date) {
   return date.toLocaleDateString('fr-CA', { month: 'long', day: 'numeric', year: 'numeric' });
@@ -24,7 +24,7 @@ function formatDate(date: Date) {
             <span class="post-full-date">{formatDate(post.data.pubDate)}</span>
             {post.data.tags?.[0] && <span class="post-tag">{post.data.tags[0]}</span>}
           </div>
-          <h2><a href={`/fr/blog/${post.slug}`}>{post.data.title}</a></h2>
+          <h2><a href={`/fr/blog/${post.id}`}>{post.data.title}</a></h2>
           <p class="post-excerpt">{post.data.description}</p>
         </li>
       ))}
