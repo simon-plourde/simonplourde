@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 
 export async function GET(context) {
   const posts = (await getCollection('blog-fr'))
-    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+    .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf() || (a.filePath < b.filePath ? -1 : 1));
 
   return rss({
     title: 'Simon Plourde',
@@ -13,7 +13,7 @@ export async function GET(context) {
       title: post.data.title,
       description: post.data.description,
       pubDate: post.data.pubDate,
-      link: `/fr/blog/${post.slug}/`,
+      link: `/fr/blog/${post.id}/`,
     })),
   });
 }
