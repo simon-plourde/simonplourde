@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://simonplourde.com/sitemap.xml
+Sitemap: https://simonplourde.com/sitemap-index.xml
