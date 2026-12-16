@@ -1,7 +1,9 @@
 ---
-// Short "network lighting up" intro shown once per visit on the home page.
-// Skippable (click / key / button), skipped entirely when the visitor
-// prefers reduced motion, and never shown if JavaScript is off.
+// Cinematic intro shown once per visit on the home page:
+// a rotating 3D sphere of glowing particles crossed by data arcs,
+// whose particles then fly into place to spell the name.
+// Skippable (click / key / button), skipped when the visitor prefers
+// reduced motion, and never shown if JavaScript is off.
 interface Props {
   lang?: 'en' | 'fr';
 }
@@ -13,10 +15,7 @@ const t = {
 ---
 <div id="intro" class="intro" hidden aria-hidden="true">
   <canvas id="intro-canvas"></canvas>
-  <div class="intro-text">
-    <p class="intro-name">Simon Plourde</p>
-    <p class="intro-sub">{t.subtitle}</p>
-  </div>
+  <p class="intro-sub" id="intro-sub">{t.subtitle}<span class="intro-city"> · Montréal</span></p>
   <button type="button" class="intro-skip" id="intro-skip">{t.skip} →</button>
 </div>
 <script is:inline>
@@ -33,37 +32,38 @@ const t = {
 
 <style>
   .intro {
-    position: fixed; inset: 0; z-index: 1000;
-    background: var(--bg);
-    display: flex; align-items: center; justify-content: center;
-    transition: opacity 0.6s ease;
+    position: fixed; inset: 0; z-index: 1000; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 45%, #0f1a33 0%, #070a12 55%, #030408 100%);
+    transition: opacity 0.9s ease;
     cursor: pointer;
   }
   .intro[hidden] { display: none; }
+  #intro-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1), filter 1s ease;
+  }
   .intro.intro-out { opacity: 0; pointer-events: none; }
-  #intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-  .intro-text {
-    position: relative; text-align: center; padding: 18px 28px;
-    opacity: 0; transform: translateY(8px);
-    transition: opacity 0.7s ease, transform 0.7s ease;
-    background: radial-gradient(closest-side, var(--bg) 60%, transparent);
-  }
-  .intro.show-text .intro-text { opacity: 1; transform: none; }
-  .intro-name {
-    font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 800;
-    letter-spacing: -0.04em; line-height: 1.1; color: var(--text);
-  }
+  .intro.intro-out #intro-canvas { transform: scale(1.12); filter: blur(3px); }
   .intro-sub {
-    margin-top: 8px; font-size: clamp(0.8rem, 2.4vw, 1rem); font-weight: 600;
-    letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
+    position: absolute; left: 0; right: 0; top: 60%; text-align: center;
+    font: 600 clamp(0.7rem, 2.2vw, 0.95rem) var(--font);
+    text-transform: uppercase;
+    color: #9cc0ff; text-shadow: 0 0 18px rgba(90, 150, 255, 0.6);
+    opacity: 0; transform: translateY(10px); letter-spacing: 0.6em;
+    transition: opacity 0.9s ease, transform 0.9s ease, letter-spacing 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+    padding: 0 16px;
   }
+  .intro.show-sub .intro-sub { opacity: 1; transform: none; letter-spacing: 0.32em; }
+  @media (max-width: 639px) { .intro-city { display: none; } }
   .intro-skip {
     position: absolute; bottom: 24px; right: 24px;
-    background: none; border: 1px solid var(--border); border-radius: 7px;
-    padding: 6px 12px; font: 600 0.8rem var(--font); color: var(--text-muted);
-    cursor: pointer;
+    background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px; padding: 7px 16px;
+    font: 600 0.75rem var(--font); letter-spacing: 0.06em; color: rgba(255, 255, 255, 0.6);
+    cursor: pointer; backdrop-filter: blur(4px);
+    transition: color 0.2s, border-color 0.2s;
   }
-  .intro-skip:hover { color: var(--text); border-color: var(--text-muted); }
+  .intro-skip:hover { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
   :global(html.intro-playing) { overflow: hidden; }
 </style>
 
@@ -71,125 +71,227 @@ const t = {
   const el = document.getElementById('intro');
   if (el && !el.hidden) {
     const canvas = document.getElementById('intro-canvas') as HTMLCanvasElement;
+    const sub = document.getElementById('intro-sub') as HTMLElement;
     const ctx = canvas.getContext('2d')!;
-    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2a5bd7';
 
-    // Timeline (ms)
-    const T_NODES = 1100;  // nodes finish appearing
-    const T_TEXT = 1300;   // name fades in
-    const T_END = 3200;    // overlay starts fading out
+    // ── Timeline (ms) ──
+    const T_ARCS_END = 1800;  // data arcs fade away
+    const T_MORPH = 1300;     // particles start leaving the sphere
+    const MORPH_SPREAD = 600; // left-to-right stagger of departures
+    const MORPH_DUR = 1000;   // flight time of each particle
+    const T_SHIMMER = 2750;   // light sweep across the name
+    const T_SUB = 2750;       // subtitle appears
+    const T_EXIT = 3950;      // overlay starts fading out
 
-    let w = 0, h = 0;
+    let w = 0, h = 0, dpr = 1;
     function resize() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = window.innerWidth; h = window.innerHeight;
       canvas.width = w * dpr; canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
     resize();
-    window.addEventListener('resize', resize);
 
-    // Build nodes on a jittered grid so they spread evenly across the screen.
-    type Node = { x: number; y: number; delay: number; r: number };
-    const nodes: Node[] = [];
-    const cols = w < 600 ? 4 : 7, rows = w < 600 ? 6 : 4;
-    for (let i = 0; i < cols; i++) {
-      for (let j = 0; j < rows; j++) {
-        nodes.push({
-          x: (i + 0.5 + (Math.random() - 0.5) * 0.7) / cols,
-          y: (j + 0.5 + (Math.random() - 0.5) * 0.7) / rows,
-          delay: Math.random() * (T_NODES - 300),
-          r: 2 + Math.random() * 2,
-        });
-      }
+    const mobile = w < 640;
+    const N = mobile ? 750 : 1500;
+
+    // Pre-rendered glow sprite (much faster than canvas shadows).
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = 32;
+    const sg = sprite.getContext('2d')!;
+    const grad = sg.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, 'rgba(215,232,255,1)');
+    grad.addColorStop(0.18, 'rgba(120,170,255,0.85)');
+    grad.addColorStop(0.45, 'rgba(60,110,255,0.25)');
+    grad.addColorStop(1, 'rgba(40,80,255,0)');
+    sg.fillStyle = grad;
+    sg.fillRect(0, 0, 32, 32);
+
+    // ── Sphere points (even Fibonacci distribution) ──
+    type P = { sx: number; sy: number; sz: number; tx: number; ty: number; order: number; jitter: number; extra: boolean };
+    const pts: P[] = [];
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N; i++) {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(1 - y * y);
+      const th = golden * i;
+      pts.push({ sx: Math.cos(th) * r, sy: y, sz: Math.sin(th) * r, tx: 0, ty: 0, order: 0, jitter: Math.random(), extra: false });
     }
-    // Connect each node to its 2 nearest neighbours.
-    type Edge = { a: Node; b: Node; delay: number };
-    const edges: Edge[] = [];
-    const key = new Set<string>();
-    nodes.forEach((n, i) => {
-      nodes
-        .map((m, k) => ({ k, d: Math.hypot((m.x - n.x) * w, (m.y - n.y) * h) }))
-        .filter((o) => o.k !== i)
-        .sort((p, q) => p.d - q.d)
-        .slice(0, 2)
-        .forEach(({ k }) => {
-          const id = i < k ? i + '-' + k : k + '-' + i;
-          if (key.has(id)) return;
-          key.add(id);
-          const m = nodes[k];
-          edges.push({ a: n, b: m, delay: Math.max(n.delay, m.delay) + 150 });
-        });
-    });
+
+    const tilt = 0.38;
+    const R = () => Math.min(w, h) * (mobile ? 0.36 : 0.3);
+    function project(x: number, y: number, z: number, a: number, radius: number) {
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const X = x * ca + z * sa, Z = -x * sa + z * ca;
+      const ct = Math.cos(tilt), st = Math.sin(tilt);
+      const Y2 = y * ct - Z * st, Z2 = y * st + Z * ct;
+      const f = 3.2, s = f / (f + Z2);
+      return { x: w / 2 + X * radius * s, y: h / 2 + Y2 * radius * s, z: Z2 };
+    }
 
     const start = performance.now();
-    let raf = 0;
-    let done = false;
-    const ease = (x: number) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
+    const angle = (t: number) => t * 0.00045 + 0.6;
+
+    // ── Text targets: sample the name's pixels ──
+    let targetsReady = false;
+    let dot = 7; // particle size once in the name
+    function buildTargets() {
+      const off = document.createElement('canvas');
+      off.width = w; off.height = h;
+      const o = off.getContext('2d')!;
+      const lines = mobile ? ['SIMON', 'PLOURDE'] : ['SIMON PLOURDE'];
+      let size = mobile ? Math.min(w * 0.2, 110) : Math.min(w * 0.095, 150);
+      const setFont = () => (o.font = `800 ${size}px Inter, system-ui, sans-serif`);
+      setFont();
+      const widest = Math.max(...lines.map((l) => o.measureText(l).width));
+      if (widest > w * 0.88) { size *= (w * 0.88) / widest; setFont(); }
+      o.fillStyle = '#fff';
+      o.textAlign = 'center';
+      o.textBaseline = 'middle';
+      const lh = size * 1.02;
+      const top = h / 2 - ((lines.length - 1) * lh) / 2 - size * 0.12;
+      lines.forEach((l, i) => o.fillText(l, w / 2, top + i * lh));
+      const textBottom = top + (lines.length - 1) * lh + size * 0.55;
+
+      const data = o.getImageData(0, 0, w, h).data;
+      // Smallest grid step whose point count fits in N, so letters are solid.
+      let cand: { x: number; y: number }[] = [];
+      for (let step = 3; step < 40; step++) {
+        cand = [];
+        const off0 = step >> 1;
+        for (let y = off0; y < h; y += step)
+          for (let x = off0; x < w; x += step)
+            if (data[(y * w + x) * 4 + 3] > 128) cand.push({ x, y });
+        if (cand.length <= N) { dot = Math.max(7, step * 2.3); break; }
+      }
+      if (!cand.length) return;
+      // Pair particles with targets by horizontal position for a coherent sweep.
+      // Leftover particles become sparks that drift away and fade.
+      const a = angle(performance.now() - start);
+      const byX = pts.map((p) => ({ p, px: project(p.sx, p.sy, p.sz, a, R()).x })).sort((m, n) => m.px - n.px);
+      cand.sort((m, n) => m.x - n.x);
+      const M = cand.length;
+      byX.forEach(({ p }, i) => {
+        const k = Math.floor((i * M) / N);
+        const isTarget = Math.floor(((i + 1) * M) / N) > k || i === N - 1;
+        p.order = i / N;
+        p.extra = !isTarget;
+        if (isTarget) { p.tx = cand[Math.min(k, M - 1)].x; p.ty = cand[Math.min(k, M - 1)].y; }
+        else {
+          const ang = Math.random() * Math.PI * 2, dist = Math.max(w, h) * (0.35 + Math.random() * 0.4);
+          p.tx = w / 2 + Math.cos(ang) * dist; p.ty = h / 2 + Math.sin(ang) * dist;
+        }
+      });
+      sub.style.top = `${textBottom + 18}px`;
+      targetsReady = true;
+    }
+
+    // ── Data arcs across the sphere ──
+    type Arc = { a: number[]; b: number[]; delay: number; dur: number };
+    const arcs: Arc[] = [];
+    const randUnit = () => { const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u); return [Math.cos(th) * r, u, Math.sin(th) * r]; };
+    for (let i = 0; i < (mobile ? 9 : 16); i++) arcs.push({ a: randUnit(), b: randUnit(), delay: 150 + Math.random() * 900, dur: 650 + Math.random() * 400 });
+    function slerp(a: number[], b: number[], s: number) {
+      const dot = Math.min(1, Math.max(-1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+      const om = Math.acos(dot) || 1e-6, so = Math.sin(om);
+      const k1 = Math.sin((1 - s) * om) / so, k2 = Math.sin(s * om) / so;
+      const lift = 1 + 0.22 * Math.sin(Math.PI * s);
+      return [(a[0] * k1 + b[0] * k2) * lift, (a[1] * k1 + b[1] * k2) * lift, (a[2] * k1 + b[2] * k2) * lift];
+    }
+
+    const clamp = (x: number) => Math.min(Math.max(x, 0), 1);
+    const easeOut = (x: number) => 1 - Math.pow(1 - clamp(x), 3);
+    const easeInOut = (x: number) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+
+    let raf = 0, stopped = false, exitAt = -1;
+
+    // Give the web font a moment so the name is drawn in Inter.
+    const fonts = (document as any).fonts;
+    const fontReady = fonts && fonts.load ? fonts.load('800 100px Inter') : Promise.resolve();
+    Promise.race([fontReady, new Promise((r) => setTimeout(r, 900))]).then(() => { if (!targetsReady) buildTargets(); });
 
     function frame(now: number) {
+      if (stopped) return;
       const t = now - start;
+      if (!targetsReady && t > T_MORPH - 50) buildTargets();
       ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
 
-      // Edges grow from a to b, then carry a small travelling "packet".
-      ctx.lineWidth = 1;
-      for (const e of edges) {
-        const p = ease((t - e.delay) / 600);
-        if (p <= 0) continue;
-        const ax = e.a.x * w, ay = e.a.y * h, bx = e.b.x * w, by = e.b.y * h;
-        ctx.strokeStyle = accent;
-        ctx.globalAlpha = 0.35;
-        ctx.beginPath();
-        ctx.moveTo(ax, ay);
-        ctx.lineTo(ax + (bx - ax) * p, ay + (by - ay) * p);
-        ctx.stroke();
-        if (p >= 1) {
-          const q = ((t - e.delay - 600) / 900) % 1;
-          ctx.globalAlpha = 0.9;
-          ctx.fillStyle = accent;
-          ctx.beginPath();
-          ctx.arc(ax + (bx - ax) * q, ay + (by - ay) * q, 1.6, 0, Math.PI * 2);
-          ctx.fill();
+      const a = angle(t);
+      const grow = easeOut(t / 900);
+      const radius = R() * (0.2 + 0.8 * grow);
+
+      // Arcs: glowing comets travelling across the globe.
+      const arcFade = 1 - clamp((t - T_MORPH) / (T_ARCS_END - T_MORPH));
+      if (arcFade > 0) {
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 1.4;
+        for (const arc of arcs) {
+          const p = easeInOut((t - arc.delay) / arc.dur);
+          if (p <= 0) continue;
+          const tail = Math.max(0, p - 0.45);
+          const segs = 28;
+          let prev: { x: number; y: number } | null = null;
+          for (let k = 0; k <= segs; k++) {
+            const v = slerp(arc.a, arc.b, tail + (p - tail) * (k / segs));
+            const q = project(v[0], v[1], v[2], a, radius);
+            if (prev) {
+              ctx.strokeStyle = `rgba(110,170,255,${0.75 * (k / segs) * arcFade * (q.z < 0 ? 1 : 0.4)})`;
+              ctx.beginPath(); ctx.moveTo(prev.x, prev.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+            }
+            prev = q;
+          }
+          if (prev && p < 1) { ctx.globalAlpha = arcFade; ctx.drawImage(sprite, prev.x - 11, prev.y - 11, 22, 22); ctx.globalAlpha = 1; }
         }
       }
 
-      // Nodes pop in with a soft glow.
-      for (const n of nodes) {
-        const p = ease((t - n.delay) / 400);
-        if (p <= 0) continue;
-        const x = n.x * w, y = n.y * h;
-        ctx.globalAlpha = 0.15 * p;
-        ctx.fillStyle = accent;
-        ctx.beginPath();
-        ctx.arc(x, y, n.r * 4 * p, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = p;
-        ctx.beginPath();
-        ctx.arc(x, y, n.r * p, 0, Math.PI * 2);
-        ctx.fill();
+      // Particles: on the sphere, then flying into the name.
+      const e = exitAt < 0 ? 0 : easeOut((t - exitAt) / 900);
+      const sweep = ((t - T_SHIMMER) / 1100) * (w + 400) - 200;
+      for (const p of pts) {
+        const q = project(p.sx, p.sy, p.sz, a, radius);
+        let x = q.x, y = q.y;
+        const depth = (1 - q.z) / 2; // 1 = front, 0 = back
+        let size = 5 + depth * 9;
+        let alpha = (0.15 + depth * 0.85) * grow;
+        if (targetsReady) {
+          const m = easeInOut((t - T_MORPH - p.order * MORPH_SPREAD - p.jitter * 120) / MORPH_DUR);
+          if (m > 0) {
+            const bend = Math.sin(Math.PI * m) * (40 + p.jitter * 60);
+            x = q.x + (p.tx - q.x) * m + bend * (p.jitter - 0.5);
+            y = q.y + (p.ty - q.y) * m - bend * 0.6;
+            if (p.extra) { alpha *= 1 - m; }
+            else { size += (dot - size) * m; alpha += (1 - alpha) * m; }
+            if (m >= 1 && !p.extra) {
+              const d = Math.abs(p.tx - sweep);
+              if (d < 120) { alpha = 1; size += (1 - d / 120) * 6; }
+            }
+          }
+        }
+        if (e > 0) { x += (x - w / 2) * e * 0.3; y += (y - h / 2) * e * 0.3; }
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sprite, x - size / 2, y - size / 2, size, size);
       }
       ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
 
-      if (t > T_TEXT) el!.classList.add('show-text');
-      if (t > T_END) { finish(); return; }
+      if (t > T_SUB) el!.classList.add('show-sub');
+      if (t > T_EXIT) finish();
       raf = requestAnimationFrame(frame);
     }
 
     function finish() {
-      if (done) return;
-      done = true;
+      if (exitAt >= 0) return;
+      exitAt = performance.now() - start;
       try { sessionStorage.setItem('introSeen', '1'); } catch (e) {}
       el!.classList.add('intro-out');
       document.documentElement.classList.remove('intro-playing');
-      setTimeout(() => {
-        cancelAnimationFrame(raf);
-        window.removeEventListener('resize', resize);
-        el!.remove();
-      }, 650);
+      setTimeout(() => { stopped = true; cancelAnimationFrame(raf); el!.remove(); }, 950);
     }
 
     el.addEventListener('click', finish);
     window.addEventListener('keydown', finish, { once: true });
+    window.addEventListener('resize', () => { resize(); if (targetsReady) buildTargets(); });
     raf = requestAnimationFrame(frame);
   }
 </script>
