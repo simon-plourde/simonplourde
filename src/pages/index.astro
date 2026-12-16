@@ -1,44 +1,21 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import { getCollection } from 'astro:content';
-const posts = (await getCollection('blog'))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf() || (a.filePath < b.filePath ? -1 : 1))
-  .slice(0, 5);
-function formatDate(date: Date) {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-}
 ---
-<Layout title="Simon Plourde — IT Professional & Tech Blog, Montréal" description="Montreal-based IT professional with 10+ years in infrastructure, networking, cybersecurity, and Microsoft cloud. Writing about tech, AI, and everything in between.">
+<Layout title="Simon Plourde — IT Professional, Montréal" description="Montreal-based IT professional with 10+ years in infrastructure, networking, cybersecurity, and Microsoft cloud.">
   <div class="container">
 
     <section class="hero">
       <img src="/avatar.JPG" alt="Simon Plourde" class="hero-avatar" />
       <h1>Hey, I'm <span>Simon</span>.</h1>
       <p class="hero-lead">
-        IT professional based in Montreal, 10+ years deep in sysadmin, networking, cybersecurity, and Microsoft cloud. I'm passionate about tech and genuinely excited about where AI is taking things. This is where I write about what I'm building, learning, and figuring out.
+        IT professional based in Montreal, 10+ years deep in sysadmin, networking, cybersecurity, and Microsoft cloud. I'm passionate about tech and genuinely excited about where AI is taking things.
       </p>
       <div class="hero-actions">
-        <a href="/blog" class="btn btn-primary">Read the blog</a>
-        <a href="/about" class="btn btn-ghost">About me</a>
+        <a href="/about" class="btn btn-primary">About me</a>
+        <a href="https://www.linkedin.com/in/simon-plourde-690987162/?locale=en-US" class="btn btn-ghost" target="_blank" rel="noopener">LinkedIn</a>
       </div>
     </section>
 
-    {posts.length > 0 && (
-      <section class="section">
-        <p class="section-title">Recent writing</p>
-        <ul class="post-list">
-          {posts.map(post => (
-            <li class="post-row">
-              <a href={`/blog/${post.id}`}>{post.data.title}</a>
-              <span class="post-date">{formatDate(post.data.pubDate)}</span>
-            </li>
-          ))}
-        </ul>
-        <div class="section-footer">
-          <a href="/blog">All posts →</a>
-        </div>
-      </section>
-    )}
 
     <section class="section">
       <p class="section-title">Find me</p>

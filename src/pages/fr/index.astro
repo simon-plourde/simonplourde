@@ -1,44 +1,21 @@
 ---
 import Layout from '../../layouts/Layout.astro';
-import { getCollection } from 'astro:content';
-const posts = (await getCollection('blog-fr'))
-  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf() || (a.filePath < b.filePath ? -1 : 1))
-  .slice(0, 5);
-function formatDate(date: Date) {
-  return date.toLocaleDateString('fr-CA', { month: 'short', day: 'numeric', year: 'numeric' });
-}
 ---
-<Layout title="Simon Plourde — Professionnel IT & Blog Tech, Montréal" description="Professionnel IT basé à Montréal, avec plus de 10 ans en infrastructure, réseaux, cybersécurité et cloud Microsoft. J'écris sur la tech, l'IA et tout ce qui m'intéresse." lang="fr">
+<Layout title="Simon Plourde — Professionnel IT, Montréal" description="Professionnel IT basé à Montréal, avec plus de 10 ans en infrastructure, réseaux, cybersécurité et cloud Microsoft." lang="fr">
   <div class="container">
 
     <section class="hero">
       <img src="/avatar.JPG" alt="Simon Plourde" class="hero-avatar" />
       <h1>Bonjour, je suis <span>Simon</span>.</h1>
       <p class="hero-lead">
-        Professionnel IT basé à Montréal, avec plus de 10 ans en sysadmin, réseaux, cybersécurité et cloud Microsoft. Passionné de tech et vraiment emballé par ce que l'IA est en train d'amener. C'est ici que j'écris sur ce que je construis, apprends et explore.
+        Professionnel IT basé à Montréal, avec plus de 10 ans en sysadmin, réseaux, cybersécurité et cloud Microsoft. Passionné de tech et vraiment emballé par ce que l'IA est en train d'amener.
       </p>
       <div class="hero-actions">
-        <a href="/fr/blog" class="btn btn-primary">Lire le blogue</a>
-        <a href="/fr/about" class="btn btn-ghost">À propos</a>
+        <a href="/fr/about" class="btn btn-primary">À propos</a>
+        <a href="https://www.linkedin.com/in/simon-plourde-690987162/?locale=fr-FR" class="btn btn-ghost" target="_blank" rel="noopener">LinkedIn</a>
       </div>
     </section>
 
-    {posts.length > 0 && (
-      <section class="section">
-        <p class="section-title">Derniers articles</p>
-        <ul class="post-list">
-          {posts.map(post => (
-            <li class="post-row">
-              <a href={`/fr/blog/${post.id}`}>{post.data.title}</a>
-              <span class="post-date">{formatDate(post.data.pubDate)}</span>
-            </li>
-          ))}
-        </ul>
-        <div class="section-footer">
-          <a href="/fr/blog">Tous les articles →</a>
-        </div>
-      </section>
-    )}
 
     <section class="section">
       <p class="section-title">Me rejoindre</p>
