@@ -4,6 +4,7 @@
 // whose particles then fly into place to spell the name.
 // Skippable (click / key / button), skipped when the visitor prefers
 // reduced motion, and never shown if JavaScript is off.
+import { allowInlineScript } from '../lib/csp';
 interface Props {
   lang?: 'en' | 'fr';
 }
@@ -12,14 +13,9 @@ const t = {
   en: { subtitle: 'Infrastructure & Cybersecurity', skip: 'Skip' },
   fr: { subtitle: 'Infrastructure & cybersécurité', skip: 'Passer' },
 }[lang];
----
-<div id="intro" class="intro" hidden aria-hidden="true">
-  <canvas id="intro-canvas"></canvas>
-  <p class="intro-sub" id="intro-sub"><span class="intro-role">{t.subtitle}</span><span class="intro-city"> · Montréal</span></p>
-  <button type="button" class="intro-skip" id="intro-skip">{t.skip} →</button>
-</div>
-<script is:inline>
-  (function () {
+
+// Decides whether to show the intro (allowed by hash in the Content-Security-Policy).
+const gate = allowInlineScript(Astro.csp, `  (function () {
     var el = document.getElementById('intro');
     var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var seen = false;
@@ -27,8 +23,14 @@ const t = {
     if (reduce || seen) { el.remove(); return; }
     el.hidden = false;
     document.documentElement.classList.add('intro-playing');
-  })();
-</script>
+  })();`);
+---
+<div id="intro" class="intro" hidden aria-hidden="true">
+  <canvas id="intro-canvas"></canvas>
+  <p class="intro-sub" id="intro-sub"><span class="intro-role">{t.subtitle}</span><span class="intro-city"> · Montréal</span></p>
+  <button type="button" class="intro-skip" id="intro-skip">{t.skip} →</button>
+</div>
+<script is:inline set:html={gate}></script>
 
 <style>
   .intro {
@@ -186,7 +188,7 @@ const t = {
       const o = off.getContext('2d')!;
       const lines = mobile ? ['SIMON', 'PLOURDE'] : ['SIMON PLOURDE'];
       let size = mobile ? Math.min(w * 0.2, 110) : Math.min(w * 0.095, 150);
-      const setFont = () => (o.font = `800 ${size}px Inter, system-ui, sans-serif`);
+      const setFont = () => (o.font = `800 ${size}px 'Inter Variable', Inter, system-ui, sans-serif`);
       setFont();
       const widest = Math.max(...lines.map((l) => o.measureText(l).width));
       if (widest > w * 0.88) { size *= (w * 0.88) / widest; setFont(); }
@@ -277,7 +279,7 @@ const t = {
 
     // Give the web font a moment so the name is drawn in Inter.
     const fonts = (document as any).fonts;
-    const fontReady = fonts && fonts.load ? fonts.load('800 100px Inter') : Promise.resolve();
+    const fontReady = fonts && fonts.load ? fonts.load("800 100px 'Inter Variable'") : Promise.resolve();
     Promise.race([fontReady, new Promise((r) => setTimeout(r, 900))]).then(() => { if (!targetsReady) buildTargets(); });
 
     function frame(now: number) {
