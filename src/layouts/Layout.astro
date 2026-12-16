@@ -116,7 +116,7 @@ const themeToggle = allowInlineScript(Astro.csp, `    const btn = document.getEl
       <div class="nav-right">
         <ul class="nav-links">
           <li><a href={lang === 'fr' ? '/fr/' : '/'} aria-current={currentPath === '/' || currentPath === '/fr/' ? 'page' : undefined}>{nav.home}</a></li>
-          <li><a href={lang === 'fr' ? '/fr/about' : '/about'} aria-current={currentPath.includes('/about') ? 'page' : undefined}>{nav.about}</a></li>
+          <li><a href={lang === 'fr' ? '/fr/about/' : '/about/'} aria-current={currentPath.includes('/about') ? 'page' : undefined}>{nav.about}</a></li>
         </ul>
         <div class="lang-switcher">
           {lang === 'en'
