@@ -193,6 +193,7 @@ hr { border: none; border-top: 1px solid var(--border); margin: 0; }
 .about-header { padding: 56px 0 48px; border-bottom: 1px solid var(--border); }
 .about-header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 18px; }
 .about-header p { color: var(--text-muted); font-size: 1rem; line-height: 1.8; margin-bottom: 14px; max-width: 560px; }
+.about-text { color: var(--text-muted); font-size: 0.95rem; line-height: 1.8; max-width: 560px; }
 .about-links { display: flex; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
 
 .resume-section { padding: 36px 0; border-bottom: 1px solid var(--border); }
