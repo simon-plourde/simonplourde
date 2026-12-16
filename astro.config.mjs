@@ -8,20 +8,17 @@ export default defineConfig({
   integrations: [sitemap({ filter: (page) => !page.includes('/404') })],
   security: {
     // Content Security Policy: Astro adds a <meta> tag on every page that
-    // only allows this site's own scripts/styles (by hash) and Google Fonts.
+    // only allows this site's own scripts, styles and fonts.
     csp: {
       directives: [
         "default-src 'self'",
         "img-src 'self' data:",
-        "font-src https://fonts.gstatic.com",
+        "font-src 'self'",
         "connect-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'none'",
       ],
-      styleDirective: {
-        resources: ["'self'", 'https://fonts.googleapis.com'],
-      },
     },
   },
 });

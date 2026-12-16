@@ -11,7 +11,7 @@
   --text-faint: #9a9a96;
   --accent: #2a5bd7;
   --accent-hover: #1e47b8;
-  --font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --max-w: 740px;
 }
 

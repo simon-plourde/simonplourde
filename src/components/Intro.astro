@@ -188,7 +188,7 @@ const gate = allowInlineScript(Astro.csp, `  (function () {
       const o = off.getContext('2d')!;
       const lines = mobile ? ['SIMON', 'PLOURDE'] : ['SIMON PLOURDE'];
       let size = mobile ? Math.min(w * 0.2, 110) : Math.min(w * 0.095, 150);
-      const setFont = () => (o.font = `800 ${size}px Inter, system-ui, sans-serif`);
+      const setFont = () => (o.font = `800 ${size}px 'Inter Variable', Inter, system-ui, sans-serif`);
       setFont();
       const widest = Math.max(...lines.map((l) => o.measureText(l).width));
       if (widest > w * 0.88) { size *= (w * 0.88) / widest; setFont(); }
@@ -279,7 +279,7 @@ const gate = allowInlineScript(Astro.csp, `  (function () {
 
     // Give the web font a moment so the name is drawn in Inter.
     const fonts = (document as any).fonts;
-    const fontReady = fonts && fonts.load ? fonts.load('800 100px Inter') : Promise.resolve();
+    const fontReady = fonts && fonts.load ? fonts.load("800 100px 'Inter Variable'") : Promise.resolve();
     Promise.race([fontReady, new Promise((r) => setTimeout(r, 900))]).then(() => { if (!targetsReady) buildTargets(); });
 
     function frame(now: number) {

@@ -1,4 +1,6 @@
 ---
+// Inter font, served from this site (no request to Google).
+import '@fontsource-variable/inter';
 import '../styles/global.css';
 import { allowInlineScript } from '../lib/csp';
 
@@ -100,11 +102,6 @@ const themeToggle = allowInlineScript(Astro.csp, `    const btn = document.getEl
 
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-
-  <!-- Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
   <!-- Page-specific head (e.g. JSON-LD) -->
   <slot name="head" />
