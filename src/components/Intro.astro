@@ -1,0 +1,195 @@
+---
+// Short "network lighting up" intro shown once per visit on the home page.
+// Skippable (click / key / button), skipped entirely when the visitor
+// prefers reduced motion, and never shown if JavaScript is off.
+interface Props {
+  lang?: 'en' | 'fr';
+}
+const { lang = 'en' } = Astro.props;
+const t = {
+  en: { subtitle: 'Infrastructure & Cybersecurity', skip: 'Skip' },
+  fr: { subtitle: 'Infrastructure & cybersécurité', skip: 'Passer' },
+}[lang];
+---
+<div id="intro" class="intro" hidden aria-hidden="true">
+  <canvas id="intro-canvas"></canvas>
+  <div class="intro-text">
+    <p class="intro-name">Simon Plourde</p>
+    <p class="intro-sub">{t.subtitle}</p>
+  </div>
+  <button type="button" class="intro-skip" id="intro-skip">{t.skip} →</button>
+</div>
+<script is:inline>
+  (function () {
+    var el = document.getElementById('intro');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var seen = false;
+    try { seen = sessionStorage.getItem('introSeen') === '1'; } catch (e) {}
+    if (reduce || seen) { el.remove(); return; }
+    el.hidden = false;
+    document.documentElement.classList.add('intro-playing');
+  })();
+</script>
+
+<style>
+  .intro {
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.6s ease;
+    cursor: pointer;
+  }
+  .intro[hidden] { display: none; }
+  .intro.intro-out { opacity: 0; pointer-events: none; }
+  #intro-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .intro-text {
+    position: relative; text-align: center; padding: 18px 28px;
+    opacity: 0; transform: translateY(8px);
+    transition: opacity 0.7s ease, transform 0.7s ease;
+    background: radial-gradient(closest-side, var(--bg) 60%, transparent);
+  }
+  .intro.show-text .intro-text { opacity: 1; transform: none; }
+  .intro-name {
+    font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 800;
+    letter-spacing: -0.04em; line-height: 1.1; color: var(--text);
+  }
+  .intro-sub {
+    margin-top: 8px; font-size: clamp(0.8rem, 2.4vw, 1rem); font-weight: 600;
+    letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent);
+  }
+  .intro-skip {
+    position: absolute; bottom: 24px; right: 24px;
+    background: none; border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 12px; font: 600 0.8rem var(--font); color: var(--text-muted);
+    cursor: pointer;
+  }
+  .intro-skip:hover { color: var(--text); border-color: var(--text-muted); }
+  :global(html.intro-playing) { overflow: hidden; }
+</style>
+
+<script>
+  const el = document.getElementById('intro');
+  if (el && !el.hidden) {
+    const canvas = document.getElementById('intro-canvas') as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d')!;
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#2a5bd7';
+
+    // Timeline (ms)
+    const T_NODES = 1100;  // nodes finish appearing
+    const T_TEXT = 1300;   // name fades in
+    const T_END = 3200;    // overlay starts fading out
+
+    let w = 0, h = 0;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth; h = window.innerHeight;
+      canvas.width = w * dpr; canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Build nodes on a jittered grid so they spread evenly across the screen.
+    type Node = { x: number; y: number; delay: number; r: number };
+    const nodes: Node[] = [];
+    const cols = w < 600 ? 4 : 7, rows = w < 600 ? 6 : 4;
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        nodes.push({
+          x: (i + 0.5 + (Math.random() - 0.5) * 0.7) / cols,
+          y: (j + 0.5 + (Math.random() - 0.5) * 0.7) / rows,
+          delay: Math.random() * (T_NODES - 300),
+          r: 2 + Math.random() * 2,
+        });
+      }
+    }
+    // Connect each node to its 2 nearest neighbours.
+    type Edge = { a: Node; b: Node; delay: number };
+    const edges: Edge[] = [];
+    const key = new Set<string>();
+    nodes.forEach((n, i) => {
+      nodes
+        .map((m, k) => ({ k, d: Math.hypot((m.x - n.x) * w, (m.y - n.y) * h) }))
+        .filter((o) => o.k !== i)
+        .sort((p, q) => p.d - q.d)
+        .slice(0, 2)
+        .forEach(({ k }) => {
+          const id = i < k ? i + '-' + k : k + '-' + i;
+          if (key.has(id)) return;
+          key.add(id);
+          const m = nodes[k];
+          edges.push({ a: n, b: m, delay: Math.max(n.delay, m.delay) + 150 });
+        });
+    });
+
+    const start = performance.now();
+    let raf = 0;
+    let done = false;
+    const ease = (x: number) => 1 - Math.pow(1 - Math.min(Math.max(x, 0), 1), 3);
+
+    function frame(now: number) {
+      const t = now - start;
+      ctx.clearRect(0, 0, w, h);
+
+      // Edges grow from a to b, then carry a small travelling "packet".
+      ctx.lineWidth = 1;
+      for (const e of edges) {
+        const p = ease((t - e.delay) / 600);
+        if (p <= 0) continue;
+        const ax = e.a.x * w, ay = e.a.y * h, bx = e.b.x * w, by = e.b.y * h;
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax + (bx - ax) * p, ay + (by - ay) * p);
+        ctx.stroke();
+        if (p >= 1) {
+          const q = ((t - e.delay - 600) / 900) % 1;
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = accent;
+          ctx.beginPath();
+          ctx.arc(ax + (bx - ax) * q, ay + (by - ay) * q, 1.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Nodes pop in with a soft glow.
+      for (const n of nodes) {
+        const p = ease((t - n.delay) / 400);
+        if (p <= 0) continue;
+        const x = n.x * w, y = n.y * h;
+        ctx.globalAlpha = 0.15 * p;
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(x, y, n.r * 4 * p, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = p;
+        ctx.beginPath();
+        ctx.arc(x, y, n.r * p, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      if (t > T_TEXT) el!.classList.add('show-text');
+      if (t > T_END) { finish(); return; }
+      raf = requestAnimationFrame(frame);
+    }
+
+    function finish() {
+      if (done) return;
+      done = true;
+      try { sessionStorage.setItem('introSeen', '1'); } catch (e) {}
+      el!.classList.add('intro-out');
+      document.documentElement.classList.remove('intro-playing');
+      setTimeout(() => {
+        cancelAnimationFrame(raf);
+        window.removeEventListener('resize', resize);
+        el!.remove();
+      }, 650);
+    }
+
+    el.addEventListener('click', finish);
+    window.addEventListener('keydown', finish, { once: true });
+    raf = requestAnimationFrame(frame);
+  }
+</script>
