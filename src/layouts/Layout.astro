@@ -8,7 +8,7 @@ interface Props {
 }
 const {
   title,
-  description = "Simon Plourde — IT Professional & Tech Blog, Montréal",
+  description = "Simon Plourde — IT Professional, Montréal",
   lang = 'en',
 } = Astro.props;
 
@@ -24,8 +24,8 @@ if (lang === 'fr') {
 }
 
 const nav = {
-  en: { home: 'Home', blog: 'Blog', about: 'About' },
-  fr: { home: 'Accueil', blog: 'Blog', about: 'À propos' },
+  en: { home: 'Home', about: 'About' },
+  fr: { home: 'Accueil', about: 'À propos' },
 }[lang];
 
 const footer = {
@@ -66,9 +66,6 @@ const footer = {
   <link rel="alternate" hreflang="fr" href={lang === 'en' ? new URL(altHref, Astro.site) : canonicalURL} />
   <link rel="alternate" hreflang="x-default" href={new URL('/', Astro.site)} />
 
-  <!-- RSS -->
-  <link rel="alternate" type="application/rss+xml" title="Simon Plourde" href={lang === 'fr' ? '/fr/rss.xml' : '/rss.xml'} />
-
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 
@@ -95,7 +92,6 @@ const footer = {
       <div class="nav-right">
         <ul class="nav-links">
           <li><a href={lang === 'fr' ? '/fr/' : '/'} aria-current={currentPath === '/' || currentPath === '/fr/' ? 'page' : undefined}>{nav.home}</a></li>
-          <li><a href={lang === 'fr' ? '/fr/blog' : '/blog'} aria-current={currentPath.includes('/blog') ? 'page' : undefined}>{nav.blog}</a></li>
           <li><a href={lang === 'fr' ? '/fr/about' : '/about'} aria-current={currentPath.includes('/about') ? 'page' : undefined}>{nav.about}</a></li>
         </ul>
         <div class="lang-switcher">
