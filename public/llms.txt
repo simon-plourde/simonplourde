@@ -1,6 +1,6 @@
 # Simon Plourde — simonplourde.com
 
-> Simon Plourde is a Montreal-based IT professional with 10+ years of experience in infrastructure, networking, cybersecurity, and Microsoft cloud environments. He writes about technology, AI experiments, finance, and his experiences.
+> Simon Plourde is a Montreal-based IT professional with 10+ years of experience in infrastructure, networking, cybersecurity, and Microsoft cloud environments.
 
 ## About
 
@@ -21,8 +21,6 @@
 
 - Homepage (EN): https://simonplourde.com/
 - Homepage (FR): https://simonplourde.com/fr/
-- Blog (EN): https://simonplourde.com/blog/
-- Blog (FR): https://simonplourde.com/fr/blog/
 - About (EN): https://simonplourde.com/about/
 - About (FR): https://simonplourde.com/fr/about/
 
