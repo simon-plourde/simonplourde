@@ -163,7 +163,8 @@ const gate = allowInlineScript(Astro.csp, `  (function () {
 
     // Pointer parallax (smoothed).
     let mx = 0, my = 0, smx = 0, smy = 0;
-    window.addEventListener('pointermove', (ev) => { mx = ev.clientX / w - 0.5; my = ev.clientY / h - 0.5; });
+    const onPointer = (ev: PointerEvent) => { mx = ev.clientX / w - 0.5; my = ev.clientY / h - 0.5; };
+    window.addEventListener('pointermove', onPointer);
 
     const R = () => Math.min(w, h) * (mobile ? 0.36 : 0.3);
     function project(x: number, y: number, z: number, a: number, tilt: number, radius: number) {
@@ -409,12 +410,17 @@ const gate = allowInlineScript(Astro.csp, `  (function () {
       el!.classList.add('intro-out');
       document.documentElement.classList.remove('intro-playing');
       document.documentElement.classList.add('intro-reveal');
+      // Stop listening once the intro is gone, so it costs nothing afterwards.
+      window.removeEventListener('pointermove', onPointer);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('keydown', finish);
       setTimeout(() => { stopped = true; cancelAnimationFrame(raf); el!.remove(); }, 950);
     }
 
+    const onResize = () => { resize(); if (targetsReady) buildTargets(); };
     el.addEventListener('click', finish);
     window.addEventListener('keydown', finish, { once: true });
-    window.addEventListener('resize', () => { resize(); if (targetsReady) buildTargets(); });
+    window.addEventListener('resize', onResize);
     raf = requestAnimationFrame(frame);
   }
 </script>
